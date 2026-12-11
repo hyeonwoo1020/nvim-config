@@ -144,6 +144,7 @@ lua/config/options.lua       공통 기본 옵션
 lua/config/indent.lua        언어별 인덴트
 lua/config/keymaps.lua       공통 키맵
 lua/config/terminal.lua      하단 터미널 창·세션 유지
+lua/config/nvim_tree.lua     탐색기 파일을 최우측 편집 창으로 열기
 lua/config/lazy.lua          플러그인 관리자 설치·로딩
 lua/config/lsp.lua           진단 표시·LSP 키맵·서버 연결
 lua/config/lsp_servers.lua   언어 서버 목록·언어별 설정
@@ -162,6 +163,7 @@ Git에는 위 설정 파일, `lazy-lock.json`, README와 Git 설정 파일을 �
 
 - 편집 창에 절대 줄 번호 표시
 - 일반 모드 `F2`: 탐색기 열기·닫기
+- 탐색기에서 `Enter`·`o`·더블클릭으로 새로 여는 파일은 현재 탭의 가장 오른쪽 편집 창에 표시. 이미 다른 창에 열린 파일은 기존처럼 해당 창으로 이동
 - `F4`: 하단 터미널 열기·숨기기 (일반·입력·터미널 모드)
 - 일반 모드 `Space`: 탐색기를 포함한 다음 창으로 이동
 - 일반 모드 `Ctrl+H`: 프로젝트 전체 내용 검색. 검색어를 입력하면 일치하는 파일·행을 표시하고, `Enter`로 이동하며 `Esc`로 닫기

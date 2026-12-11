@@ -16,6 +16,13 @@ return {
     },
   },
   opts = {
+    actions = {
+      open_file = {
+        window_picker = {
+          picker = require("config.nvim_tree").pick_window,
+        },
+      },
+    },
     renderer = {
       add_trailing = true,
       icons = {
