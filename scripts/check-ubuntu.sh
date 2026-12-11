@@ -32,7 +32,6 @@ read_ubuntu() {
     # shellcheck disable=SC1091
     . /etc/os-release
     [[ ${ID:-} == ubuntu ]] || { die 'This script supports Ubuntu only.'; return 1; }
-    version_ge "${VERSION_ID:-0.0}" 22.04 || { die 'Ubuntu 22.04 or newer is required.'; return 1; }
 }
 
 check_version() {
@@ -64,10 +63,11 @@ check_neovim() {
 check_node() {
     local version
     version=$(command_version node --version) || version='unavailable'
-    if version_ge "$version" 22.0.0 && [[ $(node -p 'Boolean(process.release.lts)' 2>/dev/null) == true ]]; then
-        log "[OK] Node.js: $version (requires >=22, LTS)"
+    # TypeScript Language Server 6.1.0 declares node >=22.22.2.
+    if version_ge "$version" 22.22.2; then
+        log "[OK] Node.js: $version (requires >=22.22.2, TypeScript LSP)"
     else
-        log "[MISSING/OLD] Node.js: $version (requires >=22, LTS)"
+        log "[MISSING/OLD] Node.js: $version (requires >=22.22.2, TypeScript LSP)"
         FAILED=1
     fi
 }
@@ -87,36 +87,52 @@ check_dotnet() {
     fi
 }
 
+check_tool() {
+    local name=$1 tool
+    shift
+    for tool in "$@"; do
+        if command -v "$tool" >/dev/null 2>&1; then
+            log "[OK] $name: $tool"
+            return
+        fi
+    done
+    log "[MISSING] $name: requires one of $*"
+    FAILED=1
+}
+
+check_clipboard() {
+    local provider=''
+    if [[ -n ${WAYLAND_DISPLAY:-} ]] && command -v wl-copy >/dev/null 2>&1 && command -v wl-paste >/dev/null 2>&1; then
+        provider=wl-clipboard
+    elif [[ -n ${WAYLAND_DISPLAY:-} ]] && command -v waycopy >/dev/null 2>&1 && command -v waypaste >/dev/null 2>&1; then
+        provider=wayclip
+    elif [[ -n ${DISPLAY:-} ]] && command -v xsel >/dev/null 2>&1; then
+        provider=xsel
+    elif [[ -n ${DISPLAY:-} ]] && command -v xclip >/dev/null 2>&1; then
+        provider=xclip
+    elif command -v win32yank.exe >/dev/null 2>&1; then
+        provider=win32yank
+    fi
+    if [[ -n $provider ]]; then
+        log "[OK] System clipboard: $provider"
+    else
+        log '[OPTIONAL] System clipboard: local provider not detected; see :checkhealth vim.provider'
+    fi
+}
+
 check_dependencies() {
     FAILED=0
     check_neovim
     check_version Git 2.19.0 git --version
     check_version ripgrep '' rg --version
     check_node
-    check_version npm 7.0.0 npm --version
-    check_version Python 3.10.0 python3 --version
-    local command
-    for command in curl tar gzip xz unzip xclip wl-copy; do
-        if command -v "$command" >/dev/null 2>&1; then
-            log "[OK] $command: available"
-        else
-            log "[MISSING] $command"
-            FAILED=1
-        fi
-    done
-    if python3 -B -m pip --version >/dev/null 2>&1; then
-        log '[OK] Python pip'
-    else
-        log '[MISSING] Python pip'
-        FAILED=1
-    fi
-    if python3 -B -c 'import venv, ensurepip' >/dev/null 2>&1; then
-        log '[OK] Python venv/ensurepip'
-    else
-        log '[MISSING] Python venv/ensurepip'
-        FAILED=1
-    fi
+    check_version npm '' npm --version
+    check_tool 'Download (Mason)' curl wget
+    check_tool 'ZIP extraction (Mason)' unzip
+    check_tool 'TAR extraction (Mason)' gtar tar
+    check_tool 'Gzip decompression (LuaLS)' gzip
     check_dotnet
+    check_clipboard
     if ((FAILED)); then
         log 'Dependency check failed. Install or update the reported requirements, then run this check again.'
     else

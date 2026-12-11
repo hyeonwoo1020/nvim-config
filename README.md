@@ -7,14 +7,16 @@ Windows와 Ubuntu에서 같은 설정 저장소를 사용하는 구성입니다.
 - Neovim 0.11.3 이상, LuaJIT 빌드
 - Git 2.19 이상
 - ripgrep (`rg`): 프로젝트 전체 내용 검색과 파일 검색
-- Node.js 22 이상 LTS와 npm 7 이상: Python·JavaScript/TypeScript·HTML/CSS·JSON 언어 서버 실행·설치
-- Python 3.10 이상: Python 개발·가상환경·pip
+- Node.js 22.22.2 이상과 npm: Python·JavaScript/TypeScript·HTML/CSS·JSON 언어 서버 실행·설치
+- OS별 언어 서버 다운로드·압축 해제 도구: 아래 점검 표 참고
 - 첫 설치와 플러그인 업데이트 시 인터넷 연결
-- 시스템 클립보드를 사용할 경우 아래 OS별 클립보드 도구
 
 선택 프로그램:
 
 - .NET 10 SDK: C# 언어 서버를 사용할 때 필요합니다. 없으면 C# LSP만 비활성화하며 다른 언어 지원은 유지합니다.
+- 시스템 클립보드 도구: OS·화면 환경에 맞는 제공자를 사용합니다. 없어도 의존성 점검은 실패하지 않습니다.
+
+Python 인터프리터·pip 등은 프로젝트의 Python 코드를 실행할 때 별도로 준비합니다. 현재 Python 언어 서버인 Pyright는 Node.js/npm으로 설치·실행하므로 Python·pip·venv·ensurepip를 점검하지 않습니다.
 
 Neovim은 [공식 설치 안내](https://github.com/neovim/neovim/blob/master/INSTALL.md)를 참고합니다. `nvim --version`으로 버전을 확인하고, Ubuntu 패키지의 버전이 0.11.3보다 오래되었다면 공식 릴리스를 사용합니다. Telescope는 안정 릴리스인 0.2.x 계열을 사용합니다.
 
@@ -24,14 +26,18 @@ Neovim은 [공식 설치 안내](https://github.com/neovim/neovim/blob/master/IN
 
 저장소 루트에서 OS에 맞는 스크립트를 실행합니다. 현재 PATH에 등록된 프로그램의 존재 여부·버전·필수 기능을 확인하고 결과를 출력합니다. 프로그램 설치·다운로드나 PATH·셸 설정 변경은 수행하지 않습니다.
 
-| 항목 | 충족 기준 |
+| 항목 | 필요한 이유와 충족 기준 |
 | --- | --- |
-| Neovim | 0.11.3 이상, LuaJIT 빌드 |
-| Git / ripgrep | Git 2.19 이상, 버전 확인이 가능한 `rg` 실행 파일 |
-| Node.js / npm | Node.js 22 이상 LTS와 npm 7 이상 |
-| Python | 3.10 이상, Ubuntu는 pip·venv·ensurepip도 확인 |
+| Neovim | 내장 LSP·플러그인 실행. 0.11.3 이상, LuaJIT 빌드 |
+| Git | lazy.nvim의 플러그인 설치·갱신. 부분 클론을 지원하는 2.19 이상 |
+| ripgrep | Telescope의 파일·내용 검색. 버전 확인이 가능한 `rg` 실행 파일 |
+| Node.js / npm | Mason의 npm 패키지 설치와 언어 서버 실행. Node.js 22.22.2 이상, 실행 가능한 npm |
+| Windows 다운로드·ZIP 해제 | Mason의 서버 배포 파일 처리. ZIP은 PowerShell의 `Expand-Archive`, 다운로드는 curl·wget·PowerShell `Invoke-WebRequest` 중 하나 |
+| Ubuntu 다운로드·압축 해제 | Mason의 서버 배포 파일 처리. 다운로드는 curl·wget 중 하나, ZIP은 unzip, LuaLS의 `.tar.gz`는 tar 또는 gtar와 gzip |
 | .NET (선택) | .NET 10 SDK. 없어도 점검 실패로 처리하지 않으며 C# LSP만 비활성화 |
-| 압축·클립보드 | Windows의 PowerShell·curl·tar·clip, Ubuntu의 curl·tar·gzip·xz·unzip·xclip·wl-copy |
+| 클립보드 (선택) | 해당 화면 환경의 제공자를 확인. Wayland는 wl-copy·wl-paste, X11은 xclip 또는 xsel 등. 없어도 점검 실패로 처리하지 않음 |
+
+Node.js 최소 버전은 현재 Mason 설치 대상인 [TypeScript Language Server 6.1.0의 요구 사항](https://github.com/typescript-language-server/typescript-language-server/blob/v6.1.0/package.json)을 기준으로 합니다. LTS 여부와 npm의 별도 최소 버전은 검사하지 않습니다.
 
 각 항목에 `[OK]`, `[MISSING/OLD]` 또는 `[MISSING]`, `[OPTIONAL]` 상태를 표시합니다. 필수 항목을 모두 충족하면 종료 코드 0, 누락되거나 버전이 부족하면 1을 반환합니다. 부족한 프로그램을 직접 설치·업데이트한 뒤 새 터미널에서 다시 점검합니다.
 
@@ -53,7 +59,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/check-windows.
 
 이 명령의 `ExecutionPolicy Bypass`는 새로 시작한 PowerShell 프로세스에만 적용합니다.
 
-### Ubuntu 22.04 이상
+### Ubuntu
 
 실행 권한을 Git에 기록하므로 클론한 뒤 바로 실행할 수 있습니다.
 
@@ -84,15 +90,11 @@ Ubuntu:
 sudo apt install ripgrep
 ```
 
-설치 후 새 터미널에서 `rg --version`이 실행되는지 확인합니다. Windows에서 기존 터미널의 PATH가 갱신되지 않았다면 Neovim이 사용자 WinGet 설치 위치에서 ripgrep을 찾아 사용합니다. 사용자 이름이나 버전 경로를 고정하지 않으며, 시스템 PATH도 변경하지 않습니다. Telescope와 의존 플러그인인 plenary.nvim은 첫 실행 시 lazy.nvim이 자동 설치합니다.
+설치 후 새 터미널에서 `rg --version`이 실행되는지 확인합니다. Windows에서 기존 터미널의 PATH가 갱신되지 않았다면 Neovim과 점검 스크립트가 사용자 WinGet 설치 위치에서 ripgrep을 찾아 사용합니다. 사용자 이름이나 버전 경로를 고정하지 않으며, 시스템 PATH도 변경하지 않습니다. Telescope와 의존 플러그인인 plenary.nvim은 첫 실행 시 lazy.nvim이 자동 설치합니다.
 
 ### 언어 서버 설치에 필요한 도구
 
-`node --version`, `npm --version`으로 Node.js·npm을 확인합니다. C# 언어 서버를 사용할 경우에만 `dotnet --list-sdks`로 .NET 10 SDK를 확인합니다. Windows에서는 PowerShell·Git·tar를 사용할 수 있어야 합니다. Ubuntu에서는 Mason의 다운로드·압축 해제 도구를 준비합니다.
-
-```bash
-sudo apt install curl unzip tar gzip
-```
+`node --version`, `npm --version`으로 Node.js·npm을 확인합니다. C# 언어 서버를 사용할 경우에만 `dotnet --list-sdks`로 .NET 10 SDK를 확인합니다. 다운로드·압축 해제 도구는 위 점검 표의 OS별 조합을 준비합니다. Windows에서 현재 서버들의 ZIP을 푸는 데에는 PowerShell을 사용하며 별도 tar는 요구하지 않습니다.
 
 Node.js와 .NET SDK는 [Node.js 설치 안내](https://nodejs.org/en/download)와 [.NET 설치 안내](https://learn.microsoft.com/dotnet/core/install/)를 참고합니다. Mason의 전체 설치 조건은 [공식 문서](https://github.com/mason-org/mason.nvim#requirements)에서 확인할 수 있습니다.
 

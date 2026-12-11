@@ -11,12 +11,36 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+function Get-NvimCommandPath {
+    param([string]$Command)
+    $executable = Get-Command $Command -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($executable) { return $executable.Source }
+
+    # Match Telescope's fallback for terminals opened before ripgrep was installed.
+    if ($Command -eq 'rg.exe' -and $env:LOCALAPPDATA) {
+        $winget = Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet'
+        $link = Join-Path $winget 'Links/rg.exe'
+        if (Test-Path -LiteralPath $link -PathType Leaf) { return $link }
+        $packages = Get-ChildItem -LiteralPath (Join-Path $winget 'Packages') -Directory -Filter 'BurntSushi.ripgrep.*' -ErrorAction SilentlyContinue
+        foreach ($package in $packages) {
+            $candidate = Get-ChildItem -LiteralPath $package.FullName -File -Filter rg.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($candidate) { return $candidate.FullName }
+        }
+    }
+    return $null
+}
+
+function Test-NvimCommand {
+    param([string]$Command)
+    return $null -ne (Get-NvimCommandPath $Command)
+}
+
 function Get-NvimCommandOutput {
     param([string]$Command, [string[]]$Arguments = @())
-    $executable = Get-Command $Command -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $executable = Get-NvimCommandPath $Command
     if (-not $executable) { return $null }
     try {
-        $output = & $executable.Source @Arguments 2>$null
+        $output = & $executable @Arguments 2>$null
         if ($LASTEXITCODE -eq 0) { return ($output -join "`n").Trim() }
     } catch {
         return $null
@@ -30,43 +54,22 @@ function Get-NvimVersion {
     return $null
 }
 
-function Get-NvimPythonVersion {
-    $python = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    $version = $null
-    # Do not invoke the Windows Store placeholder when Python is not installed.
-    if ($python -and $python.Source -notmatch '\\Microsoft\\WindowsApps\\') {
-        $version = Get-NvimVersion (Get-NvimCommandOutput 'python.exe' @('--version'))
-        if ($version -and $version -ge [version]'3.10.0') { return $version }
-    }
-    $launcherVersion = Get-NvimVersion (Get-NvimCommandOutput 'py.exe' @('-3', '--version'))
-    if ($launcherVersion) { return $launcherVersion }
-    return $version
-}
-
 function Get-NvimDependencyState {
     $specs = @(
         @{ Name = 'Git'; Command = 'git.exe'; Minimum = '2.19.0'; Requirement = '>=2.19' }
         @{ Name = 'Neovim'; Command = 'nvim.exe'; Minimum = '0.11.3'; Requirement = '>=0.11.3, LuaJIT' }
         @{ Name = 'ripgrep'; Command = 'rg.exe'; Minimum = '0.0.0'; Requirement = 'available' }
-        @{ Name = 'Node.js'; Command = 'node.exe'; Minimum = '22.0.0'; Requirement = '>=22, LTS' }
-        @{ Name = 'npm'; Command = 'npm.cmd'; Minimum = '7.0.0'; Requirement = '>=7' }
-        @{ Name = 'Python 3'; Command = 'python.exe'; Minimum = '3.10.0'; Requirement = '>=3.10' }
+        # TypeScript Language Server 6.1.0 declares node >=22.22.2.
+        @{ Name = 'Node.js'; Command = 'node.exe'; Minimum = '22.22.2'; Requirement = '>=22.22.2 (TypeScript LSP)' }
+        @{ Name = 'npm'; Command = 'npm.cmd'; Minimum = ''; Requirement = 'available (Mason npm packages)' }
     )
 
     foreach ($spec in $specs) {
-        if ($spec.Name -eq 'Python 3') {
-            $version = Get-NvimPythonVersion
-            $ready = $null -ne $version -and $version -ge [version]$spec.Minimum
-        } else {
-            $output = Get-NvimCommandOutput $spec.Command @('--version')
-            $version = Get-NvimVersion $output
-            $ready = $null -ne $version -and $version -ge [version]$spec.Minimum
-            if ($spec.Name -eq 'Neovim') { $ready = $ready -and $output -match 'LuaJIT' }
-            if ($spec.Name -eq 'Node.js') {
-                $lts = Get-NvimCommandOutput 'node.exe' @('-p', 'Boolean(process.release.lts)')
-                $ready = $ready -and $lts -eq 'true'
-            }
-        }
+        $output = Get-NvimCommandOutput $spec.Command @('--version')
+        $version = Get-NvimVersion $output
+        $ready = $null -ne $version
+        if ($spec.Minimum) { $ready = $ready -and $version -ge [version]$spec.Minimum }
+        if ($spec.Name -eq 'Neovim') { $ready = $ready -and $output -match 'LuaJIT' }
         [pscustomobject]@{
             Name = $spec.Name
             Ready = $ready
@@ -76,14 +79,27 @@ function Get-NvimDependencyState {
         }
     }
 
-    foreach ($command in @('powershell.exe', 'tar.exe', 'curl.exe', 'clip.exe')) {
-        [pscustomobject]@{
-            Name = $command
-            Ready = [bool](Get-Command $command -CommandType Application -ErrorAction SilentlyContinue)
-            Version = 'Windows utility'
-            Requirement = 'available'
-            Required = $true
-        }
+    # Mason uses PowerShell for the ZIP assets of clangd, LemMinX and LuaLS on Windows.
+    $shell = if (Test-NvimCommand 'pwsh.exe') { 'pwsh.exe' } elseif (Test-NvimCommand 'powershell.exe') { 'powershell.exe' } else { $null }
+    $capabilities = ''
+    if ($shell) {
+        $probe = 'if (Get-Command Microsoft.PowerShell.Archive\Expand-Archive -ErrorAction SilentlyContinue) { Write-Output zip }; if (Get-Command Invoke-WebRequest -ErrorAction SilentlyContinue) { Write-Output download }'
+        $capabilities = [string](Get-NvimCommandOutput $shell @('-NoProfile', '-NonInteractive', '-Command', $probe))
+    }
+    [pscustomobject]@{
+        Name = 'ZIP extraction (Mason)'
+        Ready = $capabilities -match '(?m)^zip$'
+        Version = if ($shell) { $shell } else { 'unavailable' }
+        Requirement = 'PowerShell with Expand-Archive'
+        Required = $true
+    }
+    $downloader = if (Test-NvimCommand 'curl.exe') { 'curl.exe' } elseif (Test-NvimCommand 'wget.exe') { 'wget.exe' } elseif ($capabilities -match '(?m)^download$') { 'Invoke-WebRequest' } else { $null }
+    [pscustomobject]@{
+        Name = 'Download (Mason)'
+        Ready = [bool]$downloader
+        Version = if ($downloader) { $downloader } else { 'unavailable' }
+        Requirement = 'curl, wget or PowerShell Invoke-WebRequest'
+        Required = $true
     }
 
     $sdks = Get-NvimCommandOutput 'dotnet.exe' @('--list-sdks')
@@ -93,6 +109,15 @@ function Get-NvimDependencyState {
         Ready = $sdks -match '(?m)^10\.0\.\d+\s+\['
         Version = if ($sdkVersions.Count) { $sdkVersions -join ', ' } else { 'not found or SDK unavailable' }
         Requirement = '10.0 SDK'
+        Required = $false
+    }
+
+    $clipboard = if (Test-NvimCommand 'win32yank.exe') { 'win32yank' } elseif ((Test-NvimCommand 'putclip.exe') -and (Test-NvimCommand 'getclip.exe')) { 'putclip/getclip' } elseif ((Test-NvimCommand 'clip.exe') -and (Test-NvimCommand 'powershell.exe')) { 'clip + powershell' } else { $null }
+    [pscustomobject]@{
+        Name = 'System clipboard'
+        Ready = [bool]$clipboard
+        Version = if ($clipboard) { $clipboard } else { 'local provider not detected' }
+        Requirement = 'optional; see :checkhealth vim.provider'
         Required = $false
     }
 }
@@ -106,7 +131,7 @@ function Test-NvimDependencies {
         $label = if ($item.Ready) { 'OK' } elseif ($item.Required) { 'MISSING/OLD' } else { 'OPTIONAL' }
         Write-Host ('[{0}] {1}: {2} (requires {3})' -f $label, $item.Name, $item.Version, $item.Requirement)
         if (-not $item.Ready -and $item.Required) { $failed = $true }
-        if (-not $item.Ready -and -not $item.Required) {
+        if (-not $item.Ready -and $item.Name -eq '.NET SDK (C#)') {
             Write-Host 'C# LSP will be disabled.'
         }
     }
