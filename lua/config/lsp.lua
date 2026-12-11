@@ -47,9 +47,14 @@ function M.setup()
 
   local ensure_installed, enabled = {}, {}
   for _, server in ipairs(require("config.lsp_servers")) do
-    vim.lsp.config(server.name, server.config or {})
-    table.insert(enabled, server.name)
-    table.insert(ensure_installed, server.name .. (server.version and ("@" .. server.version) or ""))
+    if server.enabled ~= false then
+      vim.lsp.config(server.name, server.config or {})
+      table.insert(enabled, server.name)
+      table.insert(ensure_installed, server.name .. (server.version and ("@" .. server.version) or ""))
+    else
+      -- Also disable a server left installed or enabled from an earlier setup.
+      vim.lsp.enable(server.name, false)
+    end
   end
 
   require("mason-lspconfig").setup({
