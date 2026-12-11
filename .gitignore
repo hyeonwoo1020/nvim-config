@@ -1,0 +1,21 @@
+# Local editor files.
+*.swp
+*.swo
+*.swn
+*~
+*.log
+/Session.vim
+/Sessionx.vim
+/.DS_Store
+/Thumbs.db
+
+# Runtime data belongs outside the configuration repository.
+/lazy/
+/mason/
+/site/
+/swap/
+/undo/
+/backup/
+/shada/
+
+# Keep lazy-lock.json in Git to reproduce plugin versions.

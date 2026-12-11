@@ -1,0 +1,16 @@
+vim.opt.clipboard:append("unnamedplus")
+
+-- Show absolute line numbers in editing windows.
+vim.opt.number = true
+vim.opt.relativenumber = false
+
+-- Ignore case unless the search pattern contains uppercase letters.
+vim.opt.ignorecase = true
+vim.opt.smartcase = true
+
+-- Default indentation: four spaces. Project .editorconfig rules take priority.
+vim.opt.expandtab = true
+vim.opt.tabstop = 4
+vim.opt.shiftwidth = 4
+vim.opt.softtabstop = -1 -- Follow shiftwidth when pressing Tab or Backspace.
+vim.opt.autoindent = true
