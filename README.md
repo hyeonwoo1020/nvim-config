@@ -233,7 +233,9 @@ LSP가 연결된 편집 창의 일반 모드:
 | `gl` | 현재 줄의 진단 내용 표시 |
 | `[d` / `]d` | 이전 / 다음 진단으로 이동 |
 
-각 서버가 지원하는 기능만 사용할 수 있습니다. 진단은 `E`·`W`·`I`·`H`와 `*`로 표시하며 F2·Space·Ctrl+H 키맵은 유지합니다.
+각 서버가 지원하는 기능만 사용할 수 있습니다. 진단은 밑줄과 왼쪽의 `E`·`W`·`I`·`H`로 표시하며, 표시 영역의 너비를 고정해 본문이 좌우로 움직이지 않도록 합니다. 줄 옆의 긴 진단 문구와 추가 진단 줄은 표시하지 않습니다.
+
+일반 모드에서 진단이 있는 줄에 커서를 약 0.5초 멈추면 상세 내용을 커서 아래쪽 팝업으로 표시합니다. 커서를 움직이거나 입력 모드로 들어가면 자동 팝업을 닫으며, `gl`로도 현재 줄의 진단 내용을 열 수 있습니다. F2·Space·Ctrl+H 키맵은 유지합니다.
 
 C/C++의 프로젝트 헤더·매크로·빌드 옵션을 정확히 분석하려면 `compile_commands.json`이나 `.clangd` 설정을 준비합니다. C#은 `.sln`·`.slnx`·`.csproj`가 있는 프로젝트를 열어 사용합니다. LSP 상태는 `:LspInfo`, 설치 도구 상태는 `:checkhealth mason`으로 확인합니다. [Neovim LSP 설정 안내](https://github.com/neovim/nvim-lspconfig#quickstart), [Blink 사용 안내](https://cmp.saghen.dev/configuration/keymap)
 

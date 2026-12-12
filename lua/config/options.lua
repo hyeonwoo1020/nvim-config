@@ -4,6 +4,10 @@ vim.opt.clipboard:append("unnamedplus")
 vim.opt.number = true
 vim.opt.relativenumber = false
 
+-- Reserve one sign column so diagnostics cannot shift the code horizontally.
+vim.opt.signcolumn = "yes:1"
+vim.opt.updatetime = 500 -- CursorHold delay for diagnostic popups.
+
 -- Ignore case unless the search pattern contains uppercase letters.
 vim.opt.ignorecase = true
 vim.opt.smartcase = true

@@ -4,8 +4,9 @@ function M.setup()
   vim.diagnostic.config({
     severity_sort = true,
     update_in_insert = false,
-    virtual_text = { prefix = "*", spacing = 2 },
-    float = { border = "single", source = true },
+    virtual_text = false,
+    virtual_lines = false,
+    float = { border = "single", source = true, anchor_bias = "below", max_width = 80 },
     signs = {
       text = {
         [vim.diagnostic.severity.ERROR] = "E",
@@ -14,6 +15,27 @@ function M.setup()
         [vim.diagnostic.severity.HINT] = "H",
       },
     },
+  })
+
+  vim.api.nvim_create_autocmd("CursorHold", {
+    group = vim.api.nvim_create_augroup("DiagnosticFloat", { clear = true }),
+    callback = function()
+      if vim.bo.buftype ~= "" or vim.fn.mode() ~= "n" then
+        return
+      end
+      -- Leave hover documentation and other existing popups undisturbed.
+      for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+        if vim.api.nvim_win_get_config(win).relative ~= "" then
+          return
+        end
+      end
+      vim.diagnostic.open_float({
+        scope = "line",
+        focus = false,
+        focusable = false,
+        close_events = { "CursorMoved", "CursorMovedI", "InsertEnter", "BufHidden", "WinLeave" },
+      })
+    end,
   })
 
   vim.api.nvim_create_autocmd("LspAttach", {
