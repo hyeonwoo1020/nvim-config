@@ -35,6 +35,7 @@ local function search_project()
   require("telescope.builtin").live_grep({
     cwd = root,
     prompt_title = "Search project",
+    additional_args = { "--no-ignore-vcs" },
   })
 end
 
@@ -81,7 +82,7 @@ return {
         grep_string = { disable_devicons = true },
         find_files = {
           disable_devicons = true,
-          find_command = { "rg", "--files", "--hidden", "--glob", "!.git" },
+          find_command = { "rg", "--files", "--hidden", "--no-ignore-vcs", "--glob", "!.git" },
         },
       },
     }

@@ -16,6 +16,9 @@ return {
     },
   },
   opts = {
+    filters = {
+      git_ignored = false,
+    },
     actions = {
       open_file = {
         window_picker = {
