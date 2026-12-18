@@ -126,13 +126,22 @@ cd "${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
 
 ## 클립보드
 
-`unnamedplus` 설정은 두 OS에서 공통으로 사용하며, Neovim이 사용 가능한 클립보드 도구를 자동 감지합니다.
+로컬에서 실행하면 Windows와 Ubuntu 모두 `unnamedplus`를 사용하며, Neovim이 사용 가능한 클립보드 도구를 자동 감지합니다. 상태는 `:checkhealth vim.provider`로 확인합니다.
 
 - Windows: `win32yank.exe`, 또는 Windows의 `clip.exe`와 PowerShell
 - Ubuntu Wayland: `sudo apt install wl-clipboard`
 - Ubuntu X11: `sudo apt install xclip`
 
-SSH 등 원격 터미널에서는 해당 터미널의 클립보드 전달 방식에 따라 달라집니다. 상태는 `:checkhealth vim.provider`로 확인합니다. [Neovim 공식 클립보드 안내](https://neovim.io/doc/user/provider/#clipboard)
+### SSH로 접속한 경우
+
+원격 PC에도 이 설정이 있으면 Neovim이 SSH 접속을 자동으로 감지합니다. 레지스터를 따로 지정하지 않고 `y`로 복사하면 원격 Neovim과 접속에 사용한 PC의 클립보드에 함께 저장됩니다.
+
+- 일반 모드에서 `yy`는 현재 줄, `3yy`는 현재 줄부터 세 줄, `yiw`는 커서가 있는 단어를 복사합니다.
+- `v`로 문자, `V`로 줄, `Ctrl+V` 또는 `Ctrl+Q`로 사각형 영역을 선택한 뒤 `y`를 누르면 선택한 내용을 복사합니다. Windows Terminal에서 `Ctrl+V`가 붙여넣기로 동작하면 `Ctrl+Q`를 사용합니다.
+
+삭제·변경 명령(`dd`, `x`, `ciw` 등)과 `"ay`처럼 이름을 지정한 레지스터로 복사하는 동작은 PC 클립보드에 자동 전송하지 않습니다. `p`는 원격 Neovim의 레지스터에서 붙여넣습니다. PC 클립보드의 내용을 원격 Neovim에 붙여넣으려면 Windows Terminal에서 입력 모드로 전환한 뒤 `Ctrl+Shift+V`를 누릅니다.
+
+접속에 사용하는 터미널은 [OSC 52 클립보드 쓰기](https://neovim.io/doc/user/provider/#clipboard-osc52)를 지원하고 허용해야 합니다. `tmux`를 사용하면 OSC 52가 터미널까지 전달되도록 별도 설정이 필요할 수 있습니다.
 
 ## 파일 구성
 
@@ -141,6 +150,7 @@ init.lua
 scripts/check-windows.ps1    Windows 의존성 존재·버전 점검
 scripts/check-ubuntu.sh      Ubuntu 의존성 존재·버전 점검
 lua/config/options.lua       공통 기본 옵션
+lua/config/clipboard.lua     로컬 클립보드·SSH 복사
 lua/config/indent.lua        언어별 인덴트
 lua/config/keymaps.lua       공통 키맵
 lua/config/terminal.lua      하단 터미널 창·세션 유지

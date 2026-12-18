@@ -1,4 +1,5 @@
 require("config.options")
+require("config.clipboard")
 require("config.indent")
 require("config.keymaps")
 require("config.lazy")

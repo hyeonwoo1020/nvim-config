@@ -1,5 +1,3 @@
-vim.opt.clipboard:append("unnamedplus")
-
 -- Show absolute line numbers in editing windows.
 vim.opt.number = true
 vim.opt.relativenumber = false
