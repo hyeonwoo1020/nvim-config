@@ -1,3 +1,5 @@
+local tree = require("config.nvim_tree")
+
 return {
   "nvim-tree/nvim-tree.lua",
   lazy = false,
@@ -16,13 +18,14 @@ return {
     },
   },
   opts = {
+    on_attach = tree.on_attach,
     filters = {
       git_ignored = false,
     },
     actions = {
       open_file = {
         window_picker = {
-          picker = require("config.nvim_tree").pick_window,
+          picker = tree.pick_window,
         },
       },
     },
