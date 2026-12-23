@@ -4,6 +4,7 @@ vim.cmd("filetype plugin indent on")
 local indent_widths = {
   c = 4,
   cpp = 4,
+  cmake = 4,
   cs = 4,
   python = 4,
   idl = 4, -- OMG / CORBA IDL.
