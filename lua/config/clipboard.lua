@@ -32,6 +32,8 @@ if not (vim.env.SSH_CONNECTION or vim.env.SSH_TTY or vim.env.SSH_CLIENT) then
     elseif vim.env.DISPLAY and vim.fn.executable("xclip") == 1 and vim.fn.executable("xsel") == 0 then
       vim.g.clipboard = {
         name = "xclip (WSL)",
+        -- xclip -quiet owns the selection until replaced. Do not wait for it to exit.
+        cache_enabled = 1,
         copy = {
           ["+"] = { "xclip", "-quiet", "-i", "-selection", "clipboard" },
           ["*"] = { "xclip", "-quiet", "-i", "-selection", "primary" },
