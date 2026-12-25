@@ -38,3 +38,10 @@ local terminal_options = { desc = "Toggle bottom terminal", silent = true }
 vim.keymap.set("n", "<F4>", terminal_toggle, terminal_options)
 vim.keymap.set("i", "<F4>", "<Esc>" .. terminal_toggle, terminal_options)
 vim.keymap.set("t", "<F4>", "<C-\\><C-n>" .. terminal_toggle, terminal_options)
+
+local codex = require("config.codex")
+vim.keymap.set("n", "<F5>", codex.toggle, { desc = "Toggle Codex" })
+vim.keymap.set("i", "<F5>", "<Esc><Cmd>lua require('config.codex').toggle()<CR>", { desc = "Toggle Codex" })
+vim.keymap.set("t", "<F5>", "<C-\\><C-n><Cmd>lua require('config.codex').toggle()<CR>", { desc = "Toggle Codex" })
+vim.keymap.set("n", "<F6>", function() codex.send(false) end, { desc = "Send file path to Codex" })
+vim.keymap.set("x", "<F6>", function() codex.send(true) end, { desc = "Send selection to Codex" })
