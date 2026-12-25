@@ -52,6 +52,7 @@ local function launch(resume)
   end
 
   job = id
+  vim.keymap.set("t", "<S-CR>", "<C-j>", { buffer = buf, desc = "Insert newline in Codex" })
   require("config.codex_scroll").attach(buf)
   return true
 end
