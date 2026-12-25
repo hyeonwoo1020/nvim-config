@@ -1,7 +1,6 @@
 local M = {}
 
 local terminal_buf
-local previous_buf
 local previous_win
 
 local function valid_buffer()
@@ -16,54 +15,77 @@ local function running()
   return job and vim.fn.jobwait({ job }, 0)[1] == -1
 end
 
-local function hide(win)
-  if #vim.api.nvim_tabpage_list_wins(0) == 1 then
-    -- Keep the shell alive even if the user closed every other window.
-    local buffer = previous_buf
-    if not buffer or not vim.api.nvim_buf_is_valid(buffer) then
-      buffer = vim.api.nvim_create_buf(true, false)
+local function float_config()
+  local width = math.max(1, math.min(math.floor(vim.o.columns * 0.85), vim.o.columns - 2))
+  local height = math.max(1, math.min(math.floor(vim.o.lines * 0.85), vim.o.lines - 2))
+
+  return {
+    relative = "editor",
+    width = width,
+    height = height,
+    col = math.floor((vim.o.columns - width - 2) / 2),
+    row = math.floor((vim.o.lines - height - 2) / 2),
+    style = "minimal",
+    border = "rounded",
+    title = " Terminal ",
+    title_pos = "center",
+  }
+end
+
+vim.api.nvim_create_autocmd("VimResized", {
+  callback = function()
+    if not valid_buffer() then
+      return
     end
-    vim.api.nvim_win_set_buf(win, buffer)
-    return
+
+    for _, win in ipairs(vim.fn.win_findbuf(terminal_buf)) do
+      if vim.api.nvim_win_get_config(win).relative == "editor" then
+        vim.api.nvim_win_set_config(win, float_config())
+      end
+    end
+  end,
+})
+
+function M.hide()
+  local win = valid_buffer() and vim.fn.bufwinid(terminal_buf) or -1
+  local focused = vim.api.nvim_get_current_win() == win
+
+  if win == -1 then
+    return false
   end
 
-  local focused = vim.api.nvim_get_current_win() == win
   vim.api.nvim_win_hide(win)
   if focused and previous_win and vim.api.nvim_win_is_valid(previous_win)
     and vim.api.nvim_win_get_tabpage(previous_win) == vim.api.nvim_get_current_tabpage() then
     vim.api.nvim_set_current_win(previous_win)
   end
+
+  return true
 end
 
 function M.toggle()
-  if valid_buffer() then
-    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-      if vim.api.nvim_win_get_buf(win) == terminal_buf then
-        hide(win)
-        return
-      end
-    end
+  if M.hide() then
+    return
   end
 
-  previous_buf = vim.api.nvim_get_current_buf()
+  require("config.codex").hide()
   previous_win = vim.api.nvim_get_current_win()
-  vim.cmd("botright 12split")
 
   if running() then
-    vim.api.nvim_win_set_buf(0, terminal_buf)
+    vim.api.nvim_open_win(terminal_buf, true, float_config())
   else
     if valid_buffer() and #vim.fn.win_findbuf(terminal_buf) == 0 then
       vim.api.nvim_buf_delete(terminal_buf, { force = true })
     end
+
+    vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), true, float_config())
     -- Use Neovim's configured shell and inherit the current working directory.
     vim.cmd("terminal")
     terminal_buf = vim.api.nvim_get_current_buf()
     vim.bo[terminal_buf].bufhidden = "hide"
   end
 
-  vim.wo.number = false
-  vim.wo.relativenumber = false
-  vim.wo.signcolumn = "no"
+  vim.wo.winblend = 0
   vim.cmd("startinsert")
 end
 

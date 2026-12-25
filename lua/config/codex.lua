@@ -87,28 +87,34 @@ api.nvim_create_autocmd("VimResized", {
   end,
 })
 
-local function show(toggle, resume)
+function M.hide()
   local win = buf and api.nvim_buf_is_valid(buf) and vim.fn.bufwinid(buf) or -1
-  local active = running()
   local focused = win == api.nvim_get_current_win()
 
-  if win ~= -1 and toggle then
-    api.nvim_win_hide(win)
-
-    if focused and previous_win and api.nvim_win_is_valid(previous_win)
-      and api.nvim_win_get_tabpage(previous_win) == api.nvim_get_current_tabpage() then
-      api.nvim_set_current_win(previous_win)
-    end
-
+  if win == -1 then
     return false
   end
+
+  api.nvim_win_hide(win)
+  if focused and previous_win and api.nvim_win_is_valid(previous_win)
+    and api.nvim_win_get_tabpage(previous_win) == api.nvim_get_current_tabpage() then
+    api.nvim_set_current_win(previous_win)
+  end
+
+  return true
+end
+
+local function show(resume)
+  local win = buf and api.nvim_buf_is_valid(buf) and vim.fn.bufwinid(buf) or -1
+  local active = running()
 
   if not active and vim.fn.executable("codex") == 0 then
     vim.notify("PATH에서 codex를 찾을 수 없습니다.", vim.log.levels.WARN)
     return false
   end
 
-  if not focused then
+  require("config.terminal").hide()
+  if win ~= api.nvim_get_current_win() then
     previous_win = api.nvim_get_current_win()
   end
 
@@ -138,7 +144,9 @@ local function show(toggle, resume)
 end
 
 function M.toggle()
-  show(true, false)
+  if not M.hide() then
+    show(false)
+  end
 end
 
 function M.send(visual)
@@ -164,7 +172,7 @@ function M.send(visual)
     vim.notify("저장 전 변경 내용은 포함되지 않습니다. 선택 영역은 Visual 모드에서 전달하세요.")
   end
 
-  if show(false, false) then
+  if show(false) then
     pending = (pending or "") .. context:gsub("\27", "") .. " "
     paste()
   end
@@ -172,12 +180,12 @@ end
 
 api.nvim_create_user_command("CodexResume", function()
   if running() then
-    show(false, false)
+    show(false)
     vim.notify("실행 중인 Codex에서 /resume 을 입력하세요.")
     return
   end
 
-  show(false, true)
+  show(true)
 end, {})
 
 vim.opt.autoread = true
