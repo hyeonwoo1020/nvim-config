@@ -86,6 +86,7 @@ function M.toggle()
   end
 
   vim.wo.winblend = 0
+  vim.wo.winhighlight = "NormalFloat:Normal,FloatBorder:Normal"
   vim.cmd("startinsert")
 end
 
