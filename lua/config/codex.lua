@@ -16,7 +16,7 @@ local function paste()
 end
 
 local function launch(resume)
-  local args = resume and { "codex", "resume", "--no-alt-screen" } or { "codex", "--no-alt-screen" }
+  local args = resume and { "codex", "resume" } or { "codex" }
   local output = ""
   local ok, id
 
@@ -53,7 +53,7 @@ local function launch(resume)
 
   job = id
   vim.keymap.set("t", "<S-CR>", "<C-j>", { buffer = buf, desc = "Insert newline in Codex" })
-  require("config.codex_scroll").attach(buf)
+
   return true
 end
 

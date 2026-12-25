@@ -155,7 +155,6 @@ lua/config/clipboard.lua     로컬 클립보드·SSH 복사
 lua/config/indent.lua        언어별 인덴트
 lua/config/keymaps.lua       공통 키맵
 lua/config/codex.lua         Codex 창·세션 유지 및 파일 정보 전달
-lua/config/codex_scroll.lua  Codex 터미널 스크롤바
 lua/config/terminal.lua      플로팅 터미널 창·세션 유지
 lua/config/nvim_tree.lua     탐색기 이동·북마크 키맵과 최우측 편집 창 선택
 lua/config/lazy.lua          플러그인 관리자 설치·로딩
@@ -211,7 +210,7 @@ Codex 입력창에서 `Shift+Enter` 또는 `Ctrl+J`로 줄을 바꾸고 `Enter`�
 
 `F6`은 파일 경로를, Visual 모드에서는 `src/main.cpp:12-30`처럼 선택한 줄 범위까지 입력합니다. 저장 전 변경이 있는 파일에서는 Visual 모드로 선택한 텍스트도 함께 넣습니다. 내용을 확인하고 질문을 추가한 뒤 Enter로 제출합니다.
 
-출력이 한 화면을 넘으면 오른쪽 테두리에 스크롤바가 표시됩니다. 테두리를 클릭하거나 스크롤바를 드래그하면 터미널에 남아 있는 기록을 탐색할 수 있습니다. 위로 이동하면 일반 모드로 전환되어 `gg`로 처음으로 이동하거나 `/`로 검색할 수 있습니다. 스크롤바를 맨 아래로 끌어 놓거나 `G` 다음 `i`를 누르면 입력으로 돌아갑니다.
+Codex 입력 상태에서 마우스 휠이나 `PageUp`·`PageDown`으로 이전 대화를 스크롤할 수 있습니다.
 
 코드 창으로 돌아오거나 커서가 잠시 멈추면 디스크 변경을 확인합니다. 저장하지 않은 편집 내용이 있는 버퍼는 자동으로 덮어쓰지 않습니다.
 
