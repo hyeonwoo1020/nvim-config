@@ -2,7 +2,11 @@ return {
   "ellisonleao/gruvbox.nvim",
   lazy = false,
   priority = 1000,
-  opts = {},
+  opts = {
+    italic = {
+      comments = false,
+    },
+  },
   config = function(_, opts)
     vim.opt.termguicolors = true
     vim.opt.background = "dark"
