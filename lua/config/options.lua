@@ -2,8 +2,8 @@
 vim.opt.number = true
 vim.opt.relativenumber = false
 
--- Reserve one sign column so diagnostics cannot shift the code horizontally.
-vim.opt.signcolumn = "yes:1"
+-- Keep Git changes and diagnostics visible together without shifting the code.
+vim.opt.signcolumn = "yes:2"
 vim.opt.updatetime = 500 -- CursorHold delay for diagnostic popups.
 
 -- Ignore case unless the search pattern contains uppercase letters.

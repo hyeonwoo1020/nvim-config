@@ -21,7 +21,7 @@ Python 인터프리터·pip 등은 프로젝트의 Python 코드를 실행할 �
 
 Neovim은 [공식 설치 안내](https://github.com/neovim/neovim/blob/master/INSTALL.md)를 참고합니다. `nvim --version`으로 버전을 확인하고, Ubuntu 패키지의 버전이 0.11.3보다 오래되었다면 공식 릴리스를 사용합니다. Telescope는 안정 릴리스인 0.2.x 계열을 사용합니다.
 
-현재 구성은 기본 편집·인덴트·테마·파일 탐색기·프로젝트 검색·자동완성·언어 지원까지입니다. 개발 대상에 맞는 컴파일러·런타임·SDK는 별도로 준비합니다. 저장 시 자동 포맷과 디버깅은 아직 구성하지 않았습니다.
+현재 구성은 기본 편집·인덴트·테마·파일 탐색기·프로젝트 검색·Git 변경 확인·자동완성·언어 지원까지입니다. 개발 대상에 맞는 컴파일러·런타임·SDK는 별도로 준비합니다. 저장 시 자동 포맷과 디버깅은 아직 구성하지 않았습니다.
 
 ## 의존성 점검
 
@@ -30,7 +30,7 @@ Neovim은 [공식 설치 안내](https://github.com/neovim/neovim/blob/master/IN
 | 항목 | 필요한 이유와 충족 기준 |
 | --- | --- |
 | Neovim | 내장 LSP·플러그인 실행. 0.11.3 이상, LuaJIT 빌드 |
-| Git | lazy.nvim의 플러그인 설치·갱신. 부분 클론을 지원하는 2.19 이상 |
+| Git | lazy.nvim의 플러그인 설치·갱신과 gitsigns.nvim의 변경·커밋 조회. 부분 클론을 지원하는 2.19 이상 |
 | ripgrep | Telescope의 파일·내용 검색. 버전 확인이 가능한 `rg` 실행 파일 |
 | Node.js / npm | Mason의 npm 패키지 설치와 언어 서버 실행. Node.js 22.22.2 이상, 실행 가능한 npm |
 | Windows 다운로드·ZIP 해제 | Mason의 서버 배포 파일 처리. ZIP은 PowerShell의 `Expand-Archive`, 다운로드는 curl·wget·PowerShell `Invoke-WebRequest` 중 하나 |
@@ -162,6 +162,7 @@ lua/config/lazy.lua          플러그인 관리자 설치·로딩
 lua/config/lsp.lua           진단 표시·LSP 키맵·서버 연결
 lua/config/lsp_servers.lua   언어 서버 목록·언어별 설정
 lua/plugins/gruvbox.lua      gruvbox dark
+lua/plugins/gitsigns.lua     Git 변경 표시·이동·미리보기와 커밋 정보 조회
 lua/plugins/nvim-tree.lua    탐색기 표시·F2 키맵
 lua/plugins/telescope.lua    프로젝트·버퍼·심볼·진단 검색과 단축키
 lua/plugins/blink.lua        자동완성 표시·입력 키맵
@@ -208,6 +209,20 @@ Git에는 위 설정 파일, `lazy-lock.json`, README와 Git 설정 파일을 �
 `Ctrl+H`·`Ctrl+G`·`Ctrl+P`는 현재 파일이 속한 Git 저장소의 최상위 폴더를 검색합니다. Git 저장소가 없으면 현재 작업 폴더를 기준으로 저장소를 찾고, 없으면 해당 폴더를 사용합니다. 소문자 검색어는 대소문자를 무시하고, 대문자가 포함되면 구분합니다.
 
 세 검색 모두 숨김 파일과 `.gitignore`로 제외된 파일·폴더를 포함합니다. `.git` 내부와 `.ignore` 또는 `.rgignore`로 제외된 항목은 제외합니다. 현재 작업 폴더에서만 파일명을 검색하려면 `:Telescope find_files`를 사용합니다.
+
+## Git 변경 확인
+
+Git이 추적하는 파일을 열면 [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim)이 줄 번호 왼쪽에 변경 사항을 표시합니다. `+`는 추가, `~`는 수정, `_`는 해당 줄 아래에서 삭제, `^`는 해당 줄 위에서 삭제를 뜻합니다. 수정과 삭제가 한 기호로 표시될 때는 `~_`가 보입니다. Git 표시와 LSP 진단을 함께 볼 수 있도록 표시 영역은 두 칸으로 고정합니다.
+
+저장 전 편집 내용도 Git 인덱스와 비교합니다. 이미 스테이징한 변경은 옅은 색으로 표시합니다. Neovim 0.11 지원과 스테이징한 변경의 미리보기 번호 수정을 모두 포함하는 버전으로 플러그인을 고정했습니다.
+
+| 일반 모드 키 | 동작 |
+| --- | --- |
+| `[c` / `]c` | 현재 파일에서 이전 / 다음 변경 영역으로 이동. 스테이징한 변경도 포함 |
+| `gh` | 커서가 있는 변경 영역의 전후 내용을 팝업으로 확인 |
+| `gb` | 현재 줄을 마지막으로 변경한 커밋의 해시·작성자·시각·제목 확인. 아직 커밋하지 않은 줄은 미커밋으로 표시 |
+
+비교 창(`diff`)에서는 `[c`와 `]c`가 기존처럼 창 사이의 차이로 이동합니다. Git 단축키가 적용된 파일에서 기존 `gh`의 문자 단위 선택 모드는 `v` 다음 `Ctrl+G`로 시작할 수 있습니다.
 
 ## Codex
 
