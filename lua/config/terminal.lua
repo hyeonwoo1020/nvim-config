@@ -1,7 +1,26 @@
 local M = {}
 
+local highlights = vim.api.nvim_create_namespace("TerminalFloat")
 local terminal_buf
 local previous_win
+
+-- Leave the foreground and background at the host terminal's defaults.
+for _, group in ipairs({ "Normal", "NormalFloat", "FloatBorder", "FloatTitle" }) do
+  vim.api.nvim_set_hl(highlights, group, { fg_indexed = true, bg_indexed = true })
+end
+
+vim.api.nvim_create_autocmd("TermOpen", {
+  callback = function(event)
+    if vim.api.nvim_get_hl_ns({ winid = 0 }) ~= highlights then
+      return
+    end
+
+    -- Mask Gruvbox's RGB overrides so the TUI forwards the original ANSI indices.
+    for index = 0, 15 do
+      vim.b[event.buf]["terminal_color_" .. index] = "NONE"
+    end
+  end,
+})
 
 local function valid_buffer()
   return terminal_buf and vim.api.nvim_buf_is_valid(terminal_buf)
@@ -30,6 +49,12 @@ local function float_config()
     title = " Terminal ",
     title_pos = "center",
   }
+end
+
+local function open_float(buf)
+  local win = vim.api.nvim_open_win(buf, true, float_config())
+  vim.api.nvim_win_set_hl_ns(win, highlights)
+  vim.wo[win].winblend = 0
 end
 
 vim.api.nvim_create_autocmd("VimResized", {
@@ -72,21 +97,19 @@ function M.toggle()
   previous_win = vim.api.nvim_get_current_win()
 
   if running() then
-    vim.api.nvim_open_win(terminal_buf, true, float_config())
+    open_float(terminal_buf)
   else
     if valid_buffer() and #vim.fn.win_findbuf(terminal_buf) == 0 then
       vim.api.nvim_buf_delete(terminal_buf, { force = true })
     end
 
-    vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), true, float_config())
+    open_float(vim.api.nvim_create_buf(false, true))
     -- Use Neovim's configured shell and inherit the current working directory.
     vim.cmd("terminal")
     terminal_buf = vim.api.nvim_get_current_buf()
     vim.bo[terminal_buf].bufhidden = "hide"
   end
 
-  vim.wo.winblend = 0
-  vim.wo.winhighlight = "NormalFloat:Normal,FloatBorder:Normal"
   vim.cmd("startinsert")
 end
 
