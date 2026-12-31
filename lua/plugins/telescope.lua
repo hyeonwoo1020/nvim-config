@@ -68,8 +68,8 @@ return {
     { "<F1>", function() require("config.shortcuts").show() end, mode = { "n", "i" }, desc = "Show shortcuts" },
     { "<F3>", "<Cmd>Telescope lsp_document_symbols<CR>", desc = "Search document symbols" },
     { "<F7>", "<Cmd>Telescope diagnostics severity_limit=WARN<CR>", desc = "List errors and warnings" },
+    { "<F8>", "<Cmd>Telescope buffers<CR>", desc = "Switch buffers" },
     { "<C-p>", function() search_project("find_files") end, desc = "Search project files" },
-    { "<C-b>", "<Cmd>Telescope buffers<CR>", desc = "Switch buffers" },
     { "<C-g>", function() search_project("grep_string") end, desc = "Search project for current word" },
     {
       "<C-h>",
