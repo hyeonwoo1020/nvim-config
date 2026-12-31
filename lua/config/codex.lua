@@ -1,14 +1,8 @@
 local M = {}
 local api = vim.api
 local root = vim.fn.getcwd()
-local highlights = api.nvim_create_namespace("CodexFloat")
-local colors = { fg = "#CCCCCC", bg = "#0C0C0C" }
 local buf, job, previous_win
 local ready, pending
-
-for _, group in ipairs({ "Normal", "NormalFloat", "FloatBorder", "FloatTitle" }) do
-  api.nvim_set_hl(highlights, group, colors)
-end
 
 local function running()
   return job ~= nil and api.nvim_buf_is_valid(buf) and vim.fn.jobwait({ job }, 0)[1] == -1
@@ -21,12 +15,55 @@ local function paste()
   end
 end
 
+local function query_terminal_colors()
+  local colors = {}
+  local listener
+
+  -- Neovim 0.14 supports setting the embedded terminal's OSC 10/11 defaults.
+  if vim.fn.has("nvim-0.14") == 0 then
+    return
+  end
+
+  if vim.fn.has("ttyout") == 0 then
+    return
+  end
+
+  listener = api.nvim_create_autocmd("TermResponse", {
+    callback = function(event)
+      local slot, rgb = event.data.sequence:match("^\27%](1[01]);rgba?:(%x+/%x+/%x+)")
+      if slot then
+        colors[slot] = "rgb:" .. rgb
+      end
+    end,
+  })
+  api.nvim_ui_send("\27]10;?\7\27]11;?\7")
+  vim.wait(100, function()
+    return colors["10"] ~= nil and colors["11"] ~= nil
+  end, 5)
+  api.nvim_del_autocmd(listener)
+
+  return colors["10"], colors["11"]
+end
+
 local function launch(resume)
-  -- Set the terminal defaults before Codex queries OSC 10/11 for its prompt colors.
-  local command = [[printf '\033]10;%s\007\033]11;%s\007' "$1" "$2"; shift 2; exec codex "$@"]]
-  local args = { "sh", "-c", command, "sh", colors.fg, colors.bg }
+  local args = { "codex" }
   local output = ""
+  local fg, bg
   local ok, id
+
+  -- Codex queries the terminal defaults to tint the input area.
+  if vim.fn.executable("sh") == 1 then
+    fg, bg = query_terminal_colors()
+  end
+
+  if fg or bg then
+    args = { "sh", "-c", [[
+      [ -z "$1" ] || printf '\033]10;%s\007' "$1"
+      [ -z "$2" ] || printf '\033]11;%s\007' "$2"
+      shift 2
+      exec codex "$@"
+    ]], "sh", fg or "", bg or "" }
+  end
 
   if resume then
     table.insert(args, "resume")
@@ -118,6 +155,7 @@ function M.hide()
 end
 
 local function show(resume)
+  local terminal = require("config.terminal")
   local win = buf and api.nvim_buf_is_valid(buf) and vim.fn.bufwinid(buf) or -1
   local active = running()
 
@@ -126,7 +164,7 @@ local function show(resume)
     return false
   end
 
-  require("config.terminal").hide()
+  terminal.hide()
   if win ~= api.nvim_get_current_win() then
     previous_win = api.nvim_get_current_win()
   end
@@ -137,7 +175,7 @@ local function show(resume)
     api.nvim_open_win(active and buf or api.nvim_create_buf(false, true), true, float_config())
   end
 
-  api.nvim_win_set_hl_ns(0, highlights)
+  terminal.apply_colors(0)
 
   if not active then
     if win ~= -1 then
@@ -153,7 +191,6 @@ local function show(resume)
     end
   end
 
-  vim.wo.winblend = 0
   vim.cmd.startinsert()
   return true
 end

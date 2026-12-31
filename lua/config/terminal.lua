@@ -51,10 +51,14 @@ local function float_config()
   }
 end
 
-local function open_float(buf)
-  local win = vim.api.nvim_open_win(buf, true, float_config())
+function M.apply_colors(win)
   vim.api.nvim_win_set_hl_ns(win, highlights)
   vim.wo[win].winblend = 0
+end
+
+local function open_float(buf)
+  local win = vim.api.nvim_open_win(buf, true, float_config())
+  M.apply_colors(win)
 end
 
 vim.api.nvim_create_autocmd("VimResized", {
