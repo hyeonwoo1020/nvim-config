@@ -1,8 +1,13 @@
 local M = {}
 local api = vim.api
 local root = vim.fn.getcwd()
+local highlights = api.nvim_create_namespace("CodexFloat")
 local buf, job, previous_win
 local ready, pending
+
+for _, group in ipairs({ "Normal", "NormalFloat", "FloatBorder", "FloatTitle" }) do
+  api.nvim_set_hl(highlights, group, { fg = "#CCCCCC", bg = "#0C0C0C" })
+end
 
 local function running()
   return job ~= nil and api.nvim_buf_is_valid(buf) and vim.fn.jobwait({ job }, 0)[1] == -1
@@ -125,6 +130,8 @@ local function show(resume)
     api.nvim_open_win(active and buf or api.nvim_create_buf(false, true), true, float_config())
   end
 
+  api.nvim_win_set_hl_ns(0, highlights)
+
   if not active then
     if win ~= -1 then
       api.nvim_win_set_buf(win, api.nvim_create_buf(false, true))
@@ -140,7 +147,6 @@ local function show(resume)
   end
 
   vim.wo.winblend = 0
-  vim.wo.winhighlight = "NormalFloat:Normal,FloatBorder:Normal"
   vim.cmd.startinsert()
   return true
 end
