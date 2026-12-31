@@ -2,8 +2,8 @@
 vim.opt.number = true
 vim.opt.relativenumber = false
 
--- Keep Git changes and diagnostics visible together without shifting the code.
-vim.opt.signcolumn = "yes:2"
+-- Share one fixed column. Diagnostics take priority over Git signs.
+vim.opt.signcolumn = "yes:1"
 vim.opt.updatetime = 500 -- CursorHold delay for diagnostic popups.
 
 -- Ignore case unless the search pattern contains uppercase letters.
