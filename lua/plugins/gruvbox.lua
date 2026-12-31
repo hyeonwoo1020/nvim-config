@@ -5,6 +5,7 @@ return {
   opts = {
     italic = {
       comments = false,
+      strings = false,
     },
   },
   config = function(_, opts)
