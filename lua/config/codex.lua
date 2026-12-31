@@ -2,11 +2,12 @@ local M = {}
 local api = vim.api
 local root = vim.fn.getcwd()
 local highlights = api.nvim_create_namespace("CodexFloat")
+local colors = { fg = "#CCCCCC", bg = "#0C0C0C" }
 local buf, job, previous_win
 local ready, pending
 
 for _, group in ipairs({ "Normal", "NormalFloat", "FloatBorder", "FloatTitle" }) do
-  api.nvim_set_hl(highlights, group, { fg = "#CCCCCC", bg = "#0C0C0C" })
+  api.nvim_set_hl(highlights, group, colors)
 end
 
 local function running()
@@ -21,9 +22,15 @@ local function paste()
 end
 
 local function launch(resume)
-  local args = resume and { "codex", "resume" } or { "codex" }
+  -- Set the terminal defaults before Codex queries OSC 10/11 for its prompt colors.
+  local command = [[printf '\033]10;%s\007\033]11;%s\007' "$1" "$2"; shift 2; exec codex "$@"]]
+  local args = { "sh", "-c", command, "sh", colors.fg, colors.bg }
   local output = ""
   local ok, id
+
+  if resume then
+    table.insert(args, "resume")
+  end
 
   buf = api.nvim_get_current_buf()
   vim.bo.bufhidden = "hide"
