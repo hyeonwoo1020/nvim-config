@@ -154,6 +154,7 @@ lua/config/options.lua       공통 기본 옵션
 lua/config/clipboard.lua     로컬 클립보드·SSH 복사
 lua/config/indent.lua        언어별 인덴트
 lua/config/keymaps.lua       공통 키맵
+lua/config/shortcuts.lua     F1 단축키 검색 목록
 lua/config/codex.lua         Codex 창·세션 유지 및 파일 정보 전달
 lua/config/terminal.lua      플로팅 터미널 창·세션 유지
 lua/config/nvim_tree.lua     탐색기 이동·북마크 키맵과 최우측 편집 창 선택
@@ -162,7 +163,7 @@ lua/config/lsp.lua           진단 표시·LSP 키맵·서버 연결
 lua/config/lsp_servers.lua   언어 서버 목록·언어별 설정
 lua/plugins/gruvbox.lua      gruvbox dark
 lua/plugins/nvim-tree.lua    탐색기 표시·F2 키맵
-lua/plugins/telescope.lua    프로젝트 검색·Ctrl+H 키맵
+lua/plugins/telescope.lua    프로젝트·버퍼·심볼·진단 검색과 단축키
 lua/plugins/blink.lua        자동완성 표시·입력 키맵
 lua/plugins/mason.lua        언어 도구 설치 관리자
 lua/plugins/lsp.lua          LSP 관련 플러그인 로딩
@@ -174,6 +175,7 @@ Git에는 위 설정 파일, `lazy-lock.json`, README와 Git 설정 파일을 �
 ## 기본 사용법
 
 - 편집 창에 절대 줄 번호 표시
+- 일반·입력 모드에서 `F1`을 누르면 이 설정의 단축키와 자주 쓰는 Neovim 기본 키가 표시됩니다. 키 이름이나 한글 설명으로 검색하고 `Esc` 또는 `F1`으로 닫습니다. 기본 도움말은 `:help`, 전체 기본 키 목록은 `:help index`로 엽니다.
 - 일반 모드 `F2`: 탐색기 열기·닫기
 - 탐색기에서 `Enter`·`o`·더블클릭으로 새로 여는 파일은 현재 탭의 가장 오른쪽 편집 창에 표시. 이미 다른 창에 열린 파일은 기존처럼 해당 창으로 이동
 - 탐색기 일반 모드에서 파일이나 폴더 위에 커서를 놓고 `m`을 누르면 `Rename to`에 현재 전체 경로가 표시됩니다. 파일명이나 폴더명까지 포함한 새 경로로 수정한 뒤 `Enter`로 이동하거나 `Esc`로 취소합니다.
@@ -186,7 +188,12 @@ Git에는 위 설정 파일, `lazy-lock.json`, README와 Git 설정 파일을 �
 - 일반 모드 `Space`: 탐색기를 포함한 다음 창으로 이동
 - `Ctrl+J`는 한 줄 아래로, `Ctrl+K`는 한 줄 위로 옮깁니다. 일반 모드에서는 현재 줄을, 비주얼 모드에서는 선택 영역에 걸친 줄 전체를 함께 옮깁니다. 들여쓰기와 커서의 열 위치가 유지되며, 이동 후에도 선택이 유지되어 연속으로 옮길 수 있습니다.
 - 일반 모드 `Ctrl+H`: 프로젝트 전체 내용 검색. 검색어를 입력하면 일치하는 파일·행을 표시하고, `Enter`로 이동하며 `Esc`로 닫기
-- `:Telescope find_files`: 현재 작업 폴더의 파일명 검색
+- 일반 모드 `Ctrl+P`로 프로젝트 파일명을 검색하고 `Ctrl+G`로 커서 아래 단어 전체가 일치하는 위치를 검색합니다.
+- 일반 모드 `Ctrl+B`로 열린 버퍼를 검색하고 전환합니다.
+- 일반 모드 `F3`으로 현재 파일의 함수·구조체·클래스 등 심볼을 검색합니다. 문서 심볼을 지원하는 언어 서버가 연결되어 있어야 합니다.
+- 일반 모드 `F7`로 모든 버퍼에 보고된 오류와 경고를 확인합니다. 목록에서 `Enter`를 누르면 해당 위치로 이동합니다.
+- 일반 모드 `Esc`로 검색 강조를 지웁니다. `n`이나 `N`으로 검색을 이어갈 수 있습니다.
+- 기존 일반 모드의 `Ctrl+P`(위로 이동), `Ctrl+B`(한 화면 위로 이동), `Ctrl+G`(파일 정보)는 각각 `k`, `PageUp`, `:file`로 사용할 수 있습니다.
 - 검색어가 소문자뿐이면 대소문자를 무시하고, 대문자가 포함되면 구분해서 검색
 - `:Lazy`: 플러그인 관리 화면
 - `:checkhealth lazy`: 플러그인 관리자 상태 확인
@@ -198,9 +205,9 @@ Git에는 위 설정 파일, `lazy-lock.json`, README와 Git 설정 파일을 �
 
 특수 아이콘 글꼴은 필요하지 않습니다.
 
-`Ctrl+H`는 현재 파일이 속한 Git 저장소의 최상위 폴더를 검색합니다. Git 저장소가 없으면 현재 작업 폴더를 사용합니다. 소문자 검색어는 대소문자를 무시하고, 대문자가 포함되면 구분합니다.
+`Ctrl+H`·`Ctrl+G`·`Ctrl+P`는 현재 파일이 속한 Git 저장소의 최상위 폴더를 검색합니다. Git 저장소가 없으면 현재 작업 폴더를 기준으로 저장소를 찾고, 없으면 해당 폴더를 사용합니다. 소문자 검색어는 대소문자를 무시하고, 대문자가 포함되면 구분합니다.
 
-`Ctrl+H` 내용 검색과 `:Telescope find_files` 파일명 검색은 모두 숨김 파일과 `.gitignore`로 제외된 파일·폴더를 포함합니다. `.git` 내부와 `.ignore` 또는 `.rgignore`로 제외된 항목은 두 검색에서 모두 제외합니다.
+세 검색 모두 숨김 파일과 `.gitignore`로 제외된 파일·폴더를 포함합니다. `.git` 내부와 `.ignore` 또는 `.rgignore`로 제외된 항목은 제외합니다. 현재 작업 폴더에서만 파일명을 검색하려면 `:Telescope find_files`를 사용합니다.
 
 ## Codex
 

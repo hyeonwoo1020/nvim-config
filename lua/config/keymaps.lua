@@ -1,3 +1,5 @@
+vim.keymap.set("n", "<Esc>", "<Cmd>nohlsearch<CR>", { desc = "Clear search highlighting", silent = true })
+
 vim.keymap.set("n", "<Space>", "<C-w>w", {
   desc = "Go to next window",
   silent = true,

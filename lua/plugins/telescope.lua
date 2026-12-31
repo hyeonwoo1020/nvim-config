@@ -21,7 +21,8 @@ local function ensure_ripgrep()
   return false
 end
 
-local function search_project()
+local function search_project(picker)
+  local cwd, root, word
   if not ensure_ripgrep() then
     vim.notify(
       "ripgrep (rg) is required. Windows: winget install BurntSushi.ripgrep.MSVC; Ubuntu: sudo apt install ripgrep",
@@ -30,13 +31,31 @@ local function search_project()
     return
   end
 
-  local cwd = vim.fn.getcwd()
-  local root = vim.fs.root(0, { ".git" }) or vim.fs.root(cwd, { ".git" }) or cwd
-  require("telescope.builtin").live_grep({
-    cwd = root,
-    prompt_title = "Search project",
-    additional_args = { "--no-ignore-vcs" },
-  })
+  cwd = vim.fn.getcwd()
+  root = vim.fs.root(0, { ".git" }) or vim.fs.root(cwd, { ".git" }) or cwd
+  if picker == "find_files" then
+    require("telescope.builtin").find_files({ cwd = root })
+  elseif picker == "grep_string" then
+    -- Anchor the match at the cursor so whitespace cannot select the next word.
+    word = vim.fn.matchstr(vim.fn.getline("."), [[\k*\%]] .. vim.fn.col(".") .. [[c\k\k*]])
+    if word == "" then
+      vim.notify("No word under cursor", vim.log.levels.INFO)
+      return
+    end
+
+    require("telescope.builtin").grep_string({
+      cwd = root,
+      search = word,
+      word_match = "-w",
+      additional_args = { "--no-ignore-vcs" },
+    })
+  else
+    require("telescope.builtin").live_grep({
+      cwd = root,
+      prompt_title = "Search project",
+      additional_args = { "--no-ignore-vcs" },
+    })
+  end
 end
 
 return {
@@ -46,9 +65,15 @@ return {
   cmd = "Telescope",
   dependencies = { "nvim-lua/plenary.nvim" },
   keys = {
+    { "<F1>", function() require("config.shortcuts").show() end, mode = { "n", "i" }, desc = "Show shortcuts" },
+    { "<F3>", "<Cmd>Telescope lsp_document_symbols<CR>", desc = "Search document symbols" },
+    { "<F7>", "<Cmd>Telescope diagnostics severity_limit=WARN<CR>", desc = "List errors and warnings" },
+    { "<C-p>", function() search_project("find_files") end, desc = "Search project files" },
+    { "<C-b>", "<Cmd>Telescope buffers<CR>", desc = "Switch buffers" },
+    { "<C-g>", function() search_project("grep_string") end, desc = "Search project for current word" },
     {
       "<C-h>",
-      search_project,
+      function() search_project("live_grep") end,
       mode = "n",
       desc = "Search project contents",
       silent = true,
